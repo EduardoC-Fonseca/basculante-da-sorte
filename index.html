@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Basculante da Sorte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: oficina de mina barulhenta e divertida, placa de máquina pesada
+   IDEA: um painel de caminhão fora-de-estrada que virou caça-níquel
+   PICTURE: grade 3x3 de peças (pneu, motor, filtro…) num gabinete de aço com faixas zebradas
+   COLOUR and TYPE: vermelho de frota dominante, aço grafite de suporte, amarelo de segurança como acento; Oswald + Barlow
+   LAYOUT: título curto, máquina no centro, saldo e aposta embaixo, tabela de prêmios depois */
+:root{color-scheme:light dark;
+--bg:light-dark(#c4161c,#5a0a0d);--bg2:light-dark(#a01116,#3d0709);
+--steel:light-dark(#2b2f33,#1b1e21);--steel2:light-dark(#3c4248,#2a2f34);
+--cell:light-dark(#eef1f3,#d9dee2);--ink:#fff;--yel:#ffc21a;--dark:#15171a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,var(--bg),var(--bg2));color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:18px 14px 40px}
+h1{font:700 clamp(32px,9vw,46px)/1.05 Oswald,Impact,sans-serif;margin:4px 0 2px;text-align:center;letter-spacing:.5px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.sub{text-align:center;margin:0 0 14px;opacity:.9;font-size:15px}
+.cab{background:var(--steel);border-radius:22px;padding:12px;box-shadow:0 14px 30px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.12)}
+.zebra{height:14px;border-radius:7px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,var(--dark) 14px 28px)}
+.hud{display:flex;justify-content:space-between;gap:10px;margin:10px 2px}
+.hud div{background:var(--dark);border-radius:10px;padding:6px 12px;flex:1}
+.hud small{display:block;font-size:13px;opacity:.7}
+.hud b{font:700 22px/1.1 Oswald,sans-serif;color:var(--yel);white-space:nowrap}
+.board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--steel2);border-radius:14px;padding:8px}
+.cell{aspect-ratio:1;background:var(--cell);border-radius:12px;display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12);transition:transform .2s}
+.cell svg{width:78%;height:78%}
+.cell.spin svg{animation:blur .09s linear infinite}
+.cell.hit{background:#fff4c7;transform:scale(1.04);box-shadow:0 0 0 3px var(--yel),inset 0 -4px 0 rgba(0,0,0,.12)}
+@keyframes blur{0%{transform:translateY(-14%);opacity:.6}100%{transform:translateY(14%);opacity:.6}}
+.lines{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);pointer-events:none}
+.msg{min-height:52px;display:grid;place-items:center;text-align:center;font:600 18px/1.2 Oswald,sans-serif;margin:8px 0 4px;color:#fff}
+.msg.big{color:var(--yel);font-size:24px}
+.ctrl{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:center}
+button{font:700 18px Oswald,sans-serif;border:0;border-radius:12px;min-height:48px;cursor:pointer;color:var(--dark);background:#e2e6e9}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.bet{background:var(--dark);color:#fff;border-radius:12px;text-align:center;padding:4px}
+.bet small{display:block;font-size:13px;opacity:.7}.bet b{font:700 20px Oswald,sans-serif;white-space:nowrap}
+.go{width:100%;margin-top:10px;min-height:64px;font-size:26px;background:var(--yel);box-shadow:0 5px 0 #b38400;letter-spacing:1px}
+.go:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #b38400}
+.row2{display:flex;gap:8px;margin-top:10px}.row2 button{flex:1;font-size:15px;min-height:44px}
+.row2 .on{background:var(--yel)}
+h2{font:700 24px/1.1 Oswald,sans-serif;margin:28px 0 10px}
+.pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pay div{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 10px}
+.pay svg{width:42px;height:42px;flex:none;background:var(--cell);border-radius:9px;padding:3px}
+.pay span{font-size:14px;line-height:1.25}.pay b{color:var(--yel);white-space:nowrap}
+.note{font-size:14px;opacity:.85;margin-top:18px}
+.overlay{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.6);z-index:5;padding:20px}
+.overlay.show{display:grid}
+.pop{background:var(--steel);border:4px solid var(--yel);border-radius:20px;padding:22px;text-align:center;max-width:340px;animation:pop .4s}
+.pop svg{width:150px;height:110px}
+.pop h3{font:700 30px/1.05 Oswald,sans-serif;margin:6px 0;color:var(--yel)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.cell.spin svg,.pop{animation:none}.cell{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+ <symbol id="s-parafuso" viewBox="0 0 100 100"><polygon points="50,10 80,27 80,45 50,62 20,45 20,27" fill="#8e989f" stroke="#4a5257" stroke-width="4"/><polygon points="50,18 72,31 50,44 28,31" fill="#b8c1c7"/><rect x="42" y="58" width="16" height="32" fill="#7d878e"/><path d="M42 64h16M42 72h16M42 80h16" stroke="#4a5257" stroke-width="3"/></symbol>
+ <symbol id="s-chave" viewBox="0 0 100 100"><g transform="rotate(-40 50 50)"><rect x="43" y="30" width="14" height="58" rx="6" fill="#c9d0d5" stroke="#5a6267" stroke-width="3"/><path d="M30 12a20 20 0 1 0 40 0l-8 0v12h-24v-12z" fill="#c9d0d5" stroke="#5a6267" stroke-width="3"/></g></symbol>
+ <symbol id="s-filtro" viewBox="0 0 100 100"><rect x="26" y="20" width="48" height="66" rx="8" fill="#1f6fb2"/><rect x="26" y="20" width="48" height="12" rx="4" fill="#2b2f33"/><rect x="34" y="42" width="32" height="28" rx="4" fill="#fff"/><path d="M38 50h24M38 57h24M38 64h16" stroke="#1f6fb2" stroke-width="3"/><rect x="30" y="22" width="6" height="62" fill="#fff" opacity=".25"/></symbol>
+ <symbol id="s-engrenagem" viewBox="0 0 100 100"><g fill="#e0a400" stroke="#7a5a00" stroke-width="3"><path d="M44 8h12l2 12 9 4 10-7 8 8-7 10 4 9 12 2v12l-12 2-4 9 7 10-8 8-10-7-9 4-2 12H44l-2-12-9-4-10 7-8-8 7-10-4-9-12-2V44l12-2 4-9-7-10 8-8 10 7 9-4z"/></g><circle cx="50" cy="50" r="13" fill="#fff4c7" stroke="#7a5a00" stroke-width="3"/></symbol>
+ <symbol id="s-pneu" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#222"/><g stroke="#444" stroke-width="7"><path d="M50 8v12M50 80v12M8 50h12M80 50h12M20 20l9 9M71 71l9 9M80 20l-9 9M29 71l-9 9"/></g><circle cx="50" cy="50" r="24" fill="#c4161c"/><circle cx="50" cy="50" r="8" fill="#888"/><g fill="#eee"><circle cx="50" cy="34" r="3"/><circle cx="66" cy="50" r="3"/><circle cx="50" cy="66" r="3"/><circle cx="34" cy="50" r="3"/></g></symbol>
+ <symbol id="s-motor" viewBox="0 0 100 100"><rect x="18" y="36" width="64" height="44" rx="6" fill="#5c646a"/><rect x="24" y="22" width="52" height="18" rx="4" fill="#c4161c"/><g fill="#2b2f33"><rect x="30" y="26" width="6" height="10"/><rect x="42" y="26" width="6" height="10"/><rect x="54" y="26" width="6" height="10"/><rect x="66" y="26" width="6" height="10" opacity="0"/></g><path d="M24 50h52M24 60h52M24 70h52" stroke="#3c4248" stroke-width="4"/><rect x="8" y="48" width="10" height="20" rx="3" fill="#3c4248"/><rect x="82" y="48" width="10" height="20" rx="3" fill="#3c4248"/><text x="50" y="35" font-family="Oswald,sans-serif" font-size="0">motor</text></symbol>
+ <symbol id="s-wild" viewBox="0 0 120 100"><rect x="2" y="2" width="116" height="96" rx="14" fill="#ffc21a"/><path d="M14 30l58-6 8 34H14z" fill="#c4161c"/><path d="M14 30l58-6 2 8-60 6z" fill="#e8454a"/><rect x="78" y="34" width="28" height="26" rx="3" fill="#c4161c"/><rect x="84" y="38" width="16" height="11" rx="2" fill="#bfe6ff"/><rect x="10" y="56" width="98" height="10" fill="#2b2f33"/><circle cx="30" cy="74" r="14" fill="#222"/><circle cx="30" cy="74" r="6" fill="#999"/><circle cx="90" cy="74" r="14" fill="#222"/><circle cx="90" cy="74" r="6" fill="#999"/><text x="60" y="96" text-anchor="middle" font-family="Oswald,Impact,sans-serif" font-weight="700" font-size="0">CORINGA</text></symbol>
+</defs>
+</svg>
+
+<div class="wrap">
+ <h1>Basculante da Sorte</h1>
+ <p class="sub">Caça-níquel de peças do SKT90S · só dinheiro fictício</p>
+
+ <div class="cab">
+  <div class="zebra"></div>
+  <div class="hud">
+   <div><small>Saldo</small><b id="bal">R$ 0</b></div>
+   <div><small>Último prêmio</small><b id="last">R$ 0</b></div>
+  </div>
+  <div class="board" id="board">
+   <svg class="lines" id="lines" viewBox="0 0 300 300" preserveAspectRatio="none"></svg>
+  </div>
+  <div class="msg" id="msg">Gire para ligar o motor</div>
+  <div class="ctrl">
+   <button id="minus" aria-label="Diminuir aposta">−</button>
+   <div class="bet"><small>Aposta</small><b id="bet">R$ 5</b></div>
+   <button id="plus" aria-label="Aumentar aposta">+</button>
+  </div>
+  <button class="go" id="go">GIRAR</button>
+  <div class="row2">
+   <button id="auto">Auto ×10</button>
+   <button id="turbo">Turbo</button>
+   <button id="reset">Zerar saldo</button>
+  </div>
+  <div class="zebra" style="margin-top:12px"></div>
+ </div>
+
+ <h2>Tabela de prêmios</h2>
+ <p style="margin:0 0 10px;font-size:15px">3 iguais numa das 5 linhas (3 horizontais + 2 diagonais). O caminhão é coringa e substitui qualquer peça. Valores multiplicam a aposta.</p>
+ <div class="pay" id="pay"></div>
+ <p class="note"><b>Carga Completa:</b> às vezes o caminhão basculante chega e enche a grade com uma única peça. Grade cheia paga ×10 em cima de tudo.</p>
+ <p class="note">Tudo aqui é de brincadeira: o saldo não vale nada e não dá para depositar nem sacar. Jogos de aposta com dinheiro de verdade são feitos para a casa ganhar no longo prazo.</p>
+</div>
+
+<div class="overlay" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt">
+ <div class="pop">
+  <svg viewBox="0 0 120 100"><use href="#s-wild"/></svg>
+  <h3 id="ovt">CARGA COMPLETA!</h3>
+  <p id="ovp" style="margin:0 0 14px"></p>
+  <button id="ovb" style="background:var(--yel);width:100%">Descarregar</button>
+ </div>
+</div>
+
+<script>
+{
+const SYM=[
+ {id:'parafuso',n:'Parafuso',w:30,m:0.5},
+ {id:'chave',n:'Chave',w:24,m:1},
+ {id:'filtro',n:'Filtro de óleo',w:18,m:2},
+ {id:'engrenagem',n:'Engrenagem',w:13,m:3},
+ {id:'pneu',n:'Pneu fora-de-estrada',w:8,m:6},
+ {id:'motor',n:'Motor diesel',w:5,m:12},
+ {id:'wild',n:'Caminhão (coringa)',w:3,m:25}
+];
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,4,8],[6,4,2]];
+const BETS=[1,2,5,10,20,50,100];
+const START=1000;
+const $=id=>document.getElementById(id);
+const board=$('board'),linesEl=$('lines');
+let bal=START,bi=2,busy=false,turbo=false,autoLeft=0,grid=[];
+try{const v=+localStorage.getItem('basc_bal');if(v>=0&&localStorage.getItem('basc_bal')!==null)bal=v}catch(e){}
+
+const icon=id=>`<svg viewBox="0 0 ${id==='wild'?120:100} 100"><use href="#s-${id}"/></svg>`;
+const fmt=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+const total=SYM.reduce((a,s)=>a+s.w,0);
+const pick=()=>{let r=Math.random()*total;for(const s of SYM){if((r-=s.w)<0)return s.id}return 'parafuso'};
+const byId=id=>SYM.find(s=>s.id===id);
+
+const cells=[];
+for(let i=0;i<9;i++){const c=document.createElement('div');c.className='cell';board.appendChild(c);cells.push(c)}
+function paint(){cells.forEach((c,i)=>c.innerHTML=icon(grid[i]))}
+function save(){try{localStorage.setItem('basc_bal',bal)}catch(e){}}
+function hud(){$('bal').textContent=fmt(bal);$('bet').textContent=fmt(BETS[bi]);
+ $('go').disabled=busy||bal<BETS[bi];$('minus').disabled=busy||bi===0;$('plus').disabled=busy||bi===BETS.length-1}
+$('pay').innerHTML=SYM.slice().reverse().map(s=>`<div>${icon(s.id)}<span>${s.n}<br><b>×${String(s.m).replace('.',',')}</b></span></div>`).join('');
+
+function lineWin(l){
+ const ids=l.map(i=>grid[i]);const base=ids.find(x=>x!=='wild')||'wild';
+ return ids.every(x=>x===base||x==='wild')?byId(base).m:0;
+}
+function evaluate(){
+ let mult=0;const hits=[];
+ LINES.forEach((l,k)=>{const m=lineWin(l);if(m){mult+=m;hits.push(k)}});
+ const first=grid.find(x=>x!=='wild')||'wild';
+ const full=grid.every(x=>x===first||x==='wild');
+ if(full)mult*=10;
+ return{mult,hits,full};
+}
+function drawLines(hits){
+ const pt=i=>[(i%3)*100+50,Math.floor(i/3)*100+50];
+ linesEl.innerHTML=hits.map(k=>{const a=pt(LINES[k][0]),b=pt(LINES[k][2]);
+  return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ffc21a" stroke-width="7" stroke-linecap="round" opacity=".85"/>`}).join('');
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function spin(){
+ const bet=BETS[bi];
+ if(busy||bal<bet)return;
+ busy=true;bal-=bet;save();hud();
+ linesEl.innerHTML='';cells.forEach(c=>c.classList.remove('hit'));
+ const bonus=Math.random()<0.04;
+ let next;
+ if(bonus){
+  const pool=SYM.filter(s=>s.id!=='wild');const s=pool[Math.floor(Math.random()*pool.length)].id;
+  next=Array.from({length:9},()=>Math.random()<0.2?'wild':s);
+  $('msg').className='msg big';$('msg').textContent='O basculante está chegando…';
+ }else{next=Array.from({length:9},pick);$('msg').className='msg';$('msg').textContent='Girando…'}
+ cells.forEach(c=>c.classList.add('spin'));
+ const tick=setInterval(()=>cells.forEach(c=>{if(c.classList.contains('spin'))c.innerHTML=icon(pick())}),70);
+ const sp=turbo?0.35:1;
+ await wait(500*sp);
+ for(let col=0;col<3;col++){
+  await wait((bonus?650:330)*sp);
+  for(let r=0;r<3;r++){const i=r*3+col;grid[i]=next[i];cells[i].classList.remove('spin');cells[i].innerHTML=icon(grid[i])}
+ }
+ clearInterval(tick);
+ const {mult,hits,full}=evaluate();
+ const win=Math.round(bet*mult*100)/100;
+ hits.forEach(k=>LINES[k].forEach(i=>cells[i].classList.add('hit')));drawLines(hits);
+ bal+=win;save();$('last').textContent=fmt(win);
+ const m=$('msg');
+ if(full){m.className='msg big';m.textContent=`Carga completa! ${fmt(win)}`;$('ovp').textContent=`A grade encheu e pagou ×${String(mult).replace('.',',')} a aposta: ${fmt(win)} fictícios.`;$('ov').classList.add('show');autoLeft=0;$('ovb').focus()}
+ else if(mult>=10){m.className='msg big';m.textContent=`Prêmio grande! ${fmt(win)}`}
+ else if(win>0){m.className='msg';m.textContent=`${hits.length} linha${hits.length>1?'s':''} · ganhou ${fmt(win)}`}
+ else{m.className='msg';m.textContent=bal<BETS[0]?'Tanque vazio. Zere o saldo para jogar de novo.':'Nada dessa vez. Gira de novo?'}
+ busy=false;hud();
+ if(autoLeft>0){autoLeft--;$('auto').textContent=autoLeft?`Parar (${autoLeft})`:'Auto ×10';if(autoLeft&&bal>=BETS[bi]){await wait(turbo?250:600);spin()}else{autoLeft=0;$('auto').textContent='Auto ×10';$('auto').classList.remove('on')}}
+}
+
+$('go').addEventListener('click',spin);
+$('minus').addEventListener('click',()=>{if(bi>0){bi--;hud()}});
+$('plus').addEventListener('click',()=>{if(bi<BETS.length-1){bi++;hud()}});
+$('turbo').addEventListener('click',e=>{turbo=!turbo;e.currentTarget.classList.toggle('on',turbo)});
+$('auto').addEventListener('click',e=>{
+ if(autoLeft){autoLeft=0;e.currentTarget.textContent='Auto ×10';e.currentTarget.classList.remove('on');return}
+ autoLeft=10;e.currentTarget.classList.add('on');e.currentTarget.textContent='Parar (10)';if(!busy)spin();
+});
+$('reset').addEventListener('click',()=>{if(busy)return;bal=START;save();$('last').textContent=fmt(0);$('msg').className='msg';$('msg').textContent='Saldo recarregado: R$ 1.000 fictícios';hud()});
+$('ovb').addEventListener('click',()=>$('ov').classList.remove('show'));
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();spin()}if(e.key==='Escape')$('ov').classList.remove('show')});
+
+grid=['motor','pneu','filtro','engrenagem','wild','chave','parafuso','filtro','pneu'];
+paint();hud();
+}
+</script>
+</body>
+</html>
